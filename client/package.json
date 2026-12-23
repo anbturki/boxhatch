@@ -1,0 +1,26 @@
+{
+  "name": "boxhatch",
+  "type": "module",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "release:build": "tsc -p tsconfig.build.json && node scripts/stage-release.ts",
+    "version:bump": "npm version --no-git-tag-version --no-workspaces-update --preid alpha"
+  },
+  "description": "Client for the boxhatch server: run code you did not write in isolated machines on your own Docker host",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anbturki/boxhatch.git",
+    "directory": "client"
+  },
+  "homepage": "https://github.com/anbturki/boxhatch#readme",
+  "bugs": {
+    "url": "https://github.com/anbturki/boxhatch/issues"
+  }
+}

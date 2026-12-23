@@ -1,0 +1,16 @@
+# Added to the quickstart's stack for the tests: small ceilings, and the contract suite beside the driver.
+services:
+  contract:
+    image: boxhatch:local
+    profiles: [contract]
+    command: ["node", "--test", "server/test/contract.test.ts"]
+    environment:
+      SANDBOX_MAX_MEMORY_MB:
+      SANDBOX_MAX_PROCESSES:
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - driver-socket:/run/driver
+      - ./server/test:/app/server/test:ro

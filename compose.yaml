@@ -1,0 +1,114 @@
+# Run `sh scripts/setup.sh` once first; it writes the .env read here.
+name: boxhatch
+
+x-part: &part
+  image: boxhatch:local
+  build: .
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-limits: &limits
+  LOG_LEVEL:
+  SANDBOX_IMAGES:
+  SANDBOX_MAX_SANDBOXES:
+  SANDBOX_MAX_CPUS:
+  SANDBOX_MAX_MEMORY_MB:
+  SANDBOX_MAX_DISK_MB:
+  SANDBOX_MAX_PROCESSES:
+  SANDBOX_MAX_LIFETIME_SECONDS:
+
+services:
+  # The API and the previews. Holds the keys; reaches neither Docker nor a sandbox but through the two below.
+  server:
+    <<: *part
+    environment:
+      <<: *limits
+      SANDBOX_API_KEYS: ${SANDBOX_API_KEYS:-default=${SANDBOX_API_KEY:?run sh scripts/setup.sh first}}
+      SANDBOX_SIGNING_SECRET: ${SANDBOX_SIGNING_SECRET:?run sh scripts/setup.sh first}
+      SANDBOX_PREVIEW_URL: ${SANDBOX_PREVIEW_URL:-http://localhost:${SANDBOX_PREVIEW_PORT:-3892}}
+      SANDBOX_DEFAULT_CPUS:
+      SANDBOX_DEFAULT_MEMORY_MB:
+      SANDBOX_DEFAULT_DISK_MB:
+      SANDBOX_DEFAULT_PROCESSES:
+      SANDBOX_DEFAULT_LIFETIME_SECONDS:
+      SANDBOX_DEFAULT_IDLE_SECONDS:
+      SANDBOX_DEFAULT_COMMAND_SECONDS:
+      SANDBOX_MAX_COMMANDS:
+      SANDBOX_MAX_FILE_MB:
+      SANDBOX_PREVIEW_TTL_SECONDS:
+    ports:
+      - "127.0.0.1:${SANDBOX_PORT:-3891}:3891"
+      - "127.0.0.1:${SANDBOX_PREVIEW_PORT:-3892}:3892"
+    volumes:
+      - driver-socket:/run/driver
+      - gate-socket:/run/gate
+    depends_on:
+      driver:
+        condition: service_healthy
+      gate:
+        condition: service_healthy
+    healthcheck: &health
+      test: ["CMD", "node", "server/src/health.ts", "server"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+      retries: 6
+
+  # The one part with the Docker socket, which is root on this host. It has no network.
+  driver:
+    <<: *part
+    command: ["node", "server/src/driver/main.ts"]
+    user: "0:0"
+    network_mode: none
+    environment:
+      <<: *limits
+      SANDBOX_INSTALL: ${SANDBOX_INSTALL:-default}
+      SANDBOX_ISOLATION: ${SANDBOX_ISOLATION:-gvisor}
+      SANDBOX_GVISOR_RUNTIME:
+      SANDBOX_NETWORK_POOL:
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - driver-socket:/run/driver
+    depends_on:
+      gate:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "server/src/health.ts", "driver"]
+
+  # The one part on the sandboxes' networks: their way out, and the way in to a preview.
+  gate:
+    <<: *part
+    command: ["node", "server/src/gate/main.ts"]
+    environment:
+      LOG_LEVEL:
+      SANDBOX_DENIED_ADDRESSES:
+      # Threads that look up names, so slow ones hold back nobody else.
+      UV_THREADPOOL_SIZE: 128
+    # It is on every sandbox's network and must not pass packets between them.
+    sysctls:
+      net.ipv4.ip_forward: 0
+    labels:
+      boxhatch.role: gate
+      boxhatch.install: ${SANDBOX_INSTALL:-default}
+    networks: [outbound]
+    volumes:
+      - gate-socket:/run/gate
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "server/src/health.ts", "gate"]
+
+networks:
+  default:
+  outbound:
+
+volumes:
+  driver-socket:
+  gate-socket:

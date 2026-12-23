@@ -1,0 +1,11 @@
+{
+  "name": "boxhatch-server",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "dependencies": {
+    "boxhatch": "workspace:*",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  }
+}
