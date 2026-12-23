@@ -14,10 +14,8 @@ A self-hosted server that starts isolated Linux machines on your own Docker host
 **Not proven yet:**
 
 - **Previews in browsers other than Chromium.** Pages, forms, WebSockets and the refusal of a neighbour's requests were tried by hand in Chromium, on `localhost` only. Firefox, Safari, and previews over HTTPS on a real domain were not tried.
-- **[The firewall rule](#running-it) on a host in use.** It drops the packets it should in a test network. No server has run with it for long, or beside other firewall tools.
-- **gVisor on arm64.** The tests run under gVisor on amd64 only.
-
-This project is provided as is. There is no promised support, response time or roadmap.
+- **gVisor on amd64.** Every test passes under gVisor on arm64 (Ubuntu 24.04, Docker 28). It has not run on amd64.
+- **[The firewall rule](#running-it) beyond Ubuntu 24.04.** It was tested there with this server, not beside other firewall tools such as ufw or firewalld.
 
 ## Quickstart
 
@@ -155,7 +153,7 @@ The Docker socket is the same as root on the host. Only `driver` has it. It take
 ## Running it
 
 - The server is the image `ghcr.io/anbturki/boxhatch:next`, for amd64 and arm64. `compose.yaml` runs its three parts.
-- Close the one gap Docker leaves. The host has no address on a sandbox's network, yet Linux may still accept a packet a sandbox addresses to it. No answer comes back, so no TCP connection opens, but a single UDP packet can arrive. On a Linux host, drop them, and keep the rule across restarts:
+- Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host accepts packets that a sandbox under `container` addresses to it. No answer comes back, so no TCP connection opens, but a single UDP packet arrives. With 1 or 2, as Ubuntu sets it, the kernel drops them. This rule drops them whatever the setting; keep it across restarts:
 
   ```sh
   sudo iptables -I INPUT -i sbx+ -j DROP

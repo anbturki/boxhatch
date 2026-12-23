@@ -24,35 +24,56 @@ for _ in range(4):
 const iptables = (action: string) =>
   run("sudo", ["iptables", "-w", action, ...RULE]);
 
+/** Any other value makes the kernel drop the packets by itself, and the rule would prove nothing. */
+const FILTERS = ["all", "default"].map((of) => `net.ipv4.conf.${of}.rp_filter`);
+
+async function withoutPathFilter(work: () => Promise<void>): Promise<void> {
+  const { stdout } = await run("sysctl", FILTERS);
+  const before = stdout.trim().replaceAll(" ", "").split("\n");
+  const set = (values: string[]) => run("sudo", ["sysctl", "-w", ...values]);
+  await set(FILTERS.map((name) => `${name}=0`));
+  try {
+    await work();
+  } finally {
+    await set(before);
+  }
+}
+
 test("the firewall rule in the README stops what a sandbox addresses to the host", () =>
-  withSandbox({ image: "python" }, async ({ id }) => {
-    const host = networkInterfaces().docker0?.find(
-      ({ family }) => family === "IPv4",
-    )?.address;
-    assert.ok(host, "this test needs a Linux host with Docker's own bridge");
-    let arrived = 0;
-    const listener = createSocket("udp4", () => {
-      arrived += 1;
-    });
-    await new Promise<void>((resolve) => listener.bind(PORT, host, resolve));
-    const send = async () => {
-      arrived = 0;
-      const sent = await client.run(id, {
-        command: ["python", "-c", SEND, host],
+  withoutPathFilter(() =>
+    withSandbox({ image: "python" }, async ({ id }) => {
+      const host = Object.values(networkInterfaces())
+        .flat()
+        .find((entry) => entry?.family === "IPv4" && !entry.internal)?.address;
+      assert.ok(host, "the host has no address of its own");
+      let arrived = 0;
+      const listener = createSocket("udp4", () => {
+        arrived += 1;
       });
-      assert.equal(sent.exitCode, 0, sent.stderr);
-      await sleep(500);
-      return arrived;
-    };
-    try {
-      assert.notEqual(await send(), 0, "nothing arrives even without the rule");
-      await iptables("-I");
+      await new Promise<void>((resolve) => listener.bind(PORT, host, resolve));
+      const send = async () => {
+        arrived = 0;
+        const sent = await client.run(id, {
+          command: ["python", "-c", SEND, host],
+        });
+        assert.equal(sent.exitCode, 0, sent.stderr);
+        await sleep(500);
+        return arrived;
+      };
       try {
-        assert.equal(await send(), 0);
+        assert.notEqual(
+          await send(),
+          0,
+          "nothing arrives even without the rule",
+        );
+        await iptables("-I");
+        try {
+          assert.equal(await send(), 0);
+        } finally {
+          await iptables("-D");
+        }
       } finally {
-        await iptables("-D");
+        listener.close();
       }
-    } finally {
-      listener.close();
-    }
-  }));
+    }),
+  ));

@@ -241,7 +241,7 @@ describe("the sandbox server", { concurrency: 3 }, () => {
         command: [
           "sh",
           "-c",
-          "id -u; touch /etc/x 2>&1; grep CapEff /proc/self/status; ls /var/run/docker.sock 2>&1",
+          "id -u; touch /var/tmp/x 2>&1; grep CapEff /proc/self/status; ls /var/run/docker.sock 2>&1",
         ],
       });
       const keeper = await client.run(id, {
