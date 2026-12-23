@@ -14,7 +14,6 @@ A self-hosted server that starts isolated Linux machines on your own Docker host
 **Not proven yet:**
 
 - **Previews in browsers other than Chromium.** Pages, forms, WebSockets and the refusal of a neighbour's requests were tried by hand in Chromium, on `localhost` only. Firefox, Safari, and previews over HTTPS on a real domain were not tried.
-- **gVisor on amd64.** Every test passes under gVisor on arm64 (Ubuntu 24.04, Docker 28). It has not run on amd64.
 - **[The firewall rule](#running-it) beyond Ubuntu 24.04.** It was tested there with this server, not beside other firewall tools such as ufw or firewalld.
 
 ## Quickstart
