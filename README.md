@@ -153,7 +153,7 @@ The Docker socket is the same as root on the host. Only `driver` has it. It take
 ## Running it
 
 - The server is the image `ghcr.io/anbturki/boxhatch:next`, for amd64 and arm64. `compose.yaml` runs its three parts.
-- Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host accepts packets that a sandbox under `container` addresses to it. No answer comes back, so no TCP connection opens, but a single UDP packet arrives. With 1 or 2, as Ubuntu sets it, the kernel drops them. This rule drops them whatever the setting; keep it across restarts:
+- Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host may accept UDP packets that a sandbox sends to it, under either isolation, and a service that listens on every address gets them. Nothing comes back, and no TCP connection opens. With 1 or 2, as Ubuntu sets it, the kernel drops the packets. This rule drops them whatever the setting; keep it across restarts:
 
   ```sh
   sudo iptables -I INPUT -i sbx+ -j DROP

@@ -58,6 +58,6 @@ jobs:
       - run: bun run test
         env:
           SANDBOX_ISOLATION: ${{ matrix.isolation }}
-          SANDBOX_TEST_FIREWALL: ${{ matrix.isolation == 'container' && '1' || '' }}
+          SANDBOX_TEST_FIREWALL: "1"
           SANDBOX_MAX_MEMORY_MB: ${{ matrix.isolation == 'gvisor' && '512' || '128' }}
           SANDBOX_MAX_PROCESSES: ${{ matrix.isolation == 'gvisor' && '256' || '64' }}

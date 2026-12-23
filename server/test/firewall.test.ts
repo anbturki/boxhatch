@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createSocket } from "node:dgram";
-import { networkInterfaces } from "node:os";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -12,12 +11,14 @@ const PORT = 3895;
 /** The rule in README.md, under "Running it". */
 const RULE = ["INPUT", "-i", "sbx+", "-j", "DROP"];
 
+/** A broadcast, since gVisor sends nothing else to an address it has no route to. */
 const SEND = `
-import socket, sys, time
+import socket, time
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, b"eth0")
+s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 for _ in range(4):
-    s.sendto(b"out", (sys.argv[1], ${PORT}))
+    s.sendto(b"out", ("255.255.255.255", ${PORT}))
     time.sleep(0.5)
 `;
 
@@ -42,19 +43,15 @@ async function withoutPathFilter(work: () => Promise<void>): Promise<void> {
 test("the firewall rule in the README stops what a sandbox addresses to the host", () =>
   withoutPathFilter(() =>
     withSandbox({ image: "python" }, async ({ id }) => {
-      const host = Object.values(networkInterfaces())
-        .flat()
-        .find((entry) => entry?.family === "IPv4" && !entry.internal)?.address;
-      assert.ok(host, "the host has no address of its own");
       let arrived = 0;
       const listener = createSocket("udp4", () => {
         arrived += 1;
       });
-      await new Promise<void>((resolve) => listener.bind(PORT, host, resolve));
+      await new Promise<void>((resolve) => listener.bind(PORT, resolve));
       const send = async () => {
         arrived = 0;
         const sent = await client.run(id, {
-          command: ["python", "-c", SEND, host],
+          command: ["python", "-c", SEND],
         });
         assert.equal(sent.exitCode, 0, sent.stderr);
         await sleep(500);
