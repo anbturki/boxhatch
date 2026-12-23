@@ -21,6 +21,7 @@ Read by `driver`.
 | `SANDBOX_GVISOR_RUNTIME` | `runsc` | The name gVisor has in Docker's settings |
 | `SANDBOX_NETWORK_POOL` | `10.213.0.0/16` | A private range, /16 to /24, of which each sandbox takes eight addresses. Change it when your own network uses this one |
 | `SANDBOX_DENIED_ADDRESSES` | none | Public ranges no sandbox may reach, separated by commas, such as this host's own `203.0.113.7/32`. Read by `gate`. Private ranges are always refused |
+| `SANDBOX_SERVER_IMAGE` | `boxhatch:local`, built from this folder | The image all three parts run. Read by `compose.yaml`; see [Running it](../README.md#running-it) |
 | `SANDBOX_INSTALL` | `default` | Tells apart two copies of this server on one Docker host. Lowercase letters, digits and hyphens |
 | `DOCKER_SOCKET` | `/var/run/docker.sock` | The host's Docker socket, mounted into `driver` |
 

@@ -2,7 +2,7 @@
 name: boxhatch
 
 x-part: &part
-  image: boxhatch:local
+  image: ${SANDBOX_SERVER_IMAGE:-boxhatch:local}
   build: .
   restart: unless-stopped
   init: true

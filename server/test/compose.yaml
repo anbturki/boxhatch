@@ -1,7 +1,7 @@
 # Added to the quickstart's stack for the tests: small ceilings, and the contract suite beside the driver.
 services:
   contract:
-    image: boxhatch:local
+    image: ${SANDBOX_SERVER_IMAGE:-boxhatch:local}
     profiles: [contract]
     command: ["node", "--test", "server/test/contract.test.ts"]
     environment:

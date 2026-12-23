@@ -151,8 +151,17 @@ The Docker socket is the same as root on the host. Only `driver` has it. It take
 
 ## Running it
 
-- The server is the image `ghcr.io/anbturki/boxhatch:next`, for amd64 and arm64. `compose.yaml` runs its three parts.
-- Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host may accept UDP packets that a sandbox sends to it, under either isolation, and a service that listens on every address gets them. Nothing comes back, and no TCP connection opens. With 1 or 2, as Ubuntu sets it, the kernel drops the packets. This rule drops them whatever the setting; keep it across restarts:
+- `compose.yaml` builds the server from this folder. To run the published image instead, for amd64 or arm64, name it in `.env` and start without a build:
+
+  ```sh
+  VERSION=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' client/package.json)
+  echo "SANDBOX_SERVER_IMAGE=ghcr.io/anbturki/boxhatch:$VERSION" >> .env
+  docker compose pull
+  docker compose up -d --no-build --wait
+  ```
+
+  This takes the version that belongs to this folder. Leave out `--build` while the line is in `.env`, and take the line out to build from source again.
+- Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host may accept UDP packets that a sandbox sends to it, under either isolation, and a service on the host can get them. Answers do not normally come back, and no TCP connection opens. With 1 or 2, as Ubuntu sets it, the kernel drops the packets. This rule drops them whatever the setting; keep it across restarts:
 
   ```sh
   sudo iptables -I INPUT -i sbx+ -j DROP
