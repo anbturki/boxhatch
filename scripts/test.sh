@@ -44,3 +44,9 @@ cat "$work/contract.log"
 # Changes the host's firewall for a moment, so it has to be asked for.
 [ -z "${SANDBOX_TEST_FIREWALL:-}" ] || node --test server/test/firewall.test.ts
 node --test server/test/crash.test.ts
+# An install runs the published image of its version. CI has the one built here stand in for it.
+if [ -n "${CI:-}" ]; then
+  version="$(node -p 'require("./client/package.json").version')"
+  docker tag boxhatch:local "ghcr.io/anbturki/boxhatch:$version"
+  node --test server/test/setup.test.ts
+fi

@@ -63,9 +63,12 @@ test("after a crash it finds its sandboxes again and clears what was half made",
     "node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
     "true",
   );
-  await sleep(10_000);
+  const isEnded = async () =>
+    !(await namesOf("container")).includes(`${NAME}${ended.id}`);
+  const lateAt = Date.parse(ended.expiresAt) + 10_000;
+  while (!(await isEnded()) && Date.now() < lateAt) await sleep(500);
   assert.ok(
-    !(await namesOf("container")).includes(`${NAME}${ended.id}`),
+    await isEnded(),
     "a sandbox outlived its time while the server was down",
   );
 

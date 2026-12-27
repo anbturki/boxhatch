@@ -18,24 +18,20 @@ A self-hosted server that starts isolated Linux machines on your own Docker host
 
 ## Quickstart
 
-You need Docker Engine 28 or later with Compose. From this folder:
-
-Generate your keys. The script also looks for gVisor. If your Docker has none, it says so and picks plain containers, which is enough for a try and not for code you distrust.
+You need Docker Engine 28 or later with Compose, and Node.js 22 or later for the command.
 
 ```bash
-sh scripts/setup.sh
+npx boxhatch@next setup
 ```
 
-Start the server on `http://127.0.0.1:3891`.
+It asks for a folder, a port and the address previews get names below, and Enter takes the default of each. If your Docker has gVisor it uses that. If not, it says so and takes plain containers, which are enough for a try and not for code you distrust. Then it downloads the image, starts the server, waits until it is healthy, and shows the address and where the key is.
 
-```bash
-docker compose up -d --build --wait
-```
+It writes nothing until the last answer, and never into a folder that has files. The keys it makes are in `.env` in that folder, which only you can read and git ignores. With `--yes` it asks nothing and takes the defaults. `npx boxhatch@next setup --help` lists a flag for each answer, which can also be in a file.
 
 Load the key into your terminal.
 
 ```bash
-. ./.env && API=http://127.0.0.1:3891/v1/sandboxes && AUTH="authorization: Bearer $SANDBOX_API_KEY"
+. ./boxhatch/.env && API=$SANDBOX_URL/v1/sandboxes && AUTH="authorization: Bearer $SANDBOX_API_KEY"
 ```
 
 Make a sandbox. The first one waits while its image is pulled.
@@ -72,14 +68,16 @@ The same address without its token is refused with 401.
 curl -s http://3000-$ID.localhost:3892/
 ```
 
-This removes everything. The first line takes away the sandboxes, which Compose does not know about.
+This stops the server and keeps the folder with its keys. It deletes every sandbox and its files, so it asks first when there are any; `--yes` does not. `npx boxhatch@next start boxhatch` starts the server again, and takes a change in `.env`.
 
 ```bash
-docker compose exec driver node server/src/driver/main.ts remove-all
+npx boxhatch@next stop boxhatch
 ```
 
+This removes everything it made. It asks first; `--yes` does not.
+
 ```bash
-docker compose down -v
+npx boxhatch@next uninstall boxhatch
 ```
 
 ## Client
@@ -151,16 +149,7 @@ The Docker socket is the same as root on the host. Only `driver` has it. It take
 
 ## Running it
 
-- `compose.yaml` builds the server from this folder. To run the published image instead, for amd64 or arm64, name it in `.env` and start without a build:
-
-  ```sh
-  VERSION=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' client/package.json)
-  echo "SANDBOX_SERVER_IMAGE=ghcr.io/anbturki/boxhatch:$VERSION" >> .env
-  docker compose pull
-  docker compose up -d --no-build --wait
-  ```
-
-  This takes the version that belongs to this folder. Leave out `--build` while the line is in `.env`, and take the line out to build from source again.
+- The setup runs the published image, for amd64 and arm64. `SANDBOX_SERVER_IMAGE` in `.env` names its version. Without that line, `compose.yaml` in this repository builds the server from source.
 - Close the one gap Docker leaves on some Linux hosts. If `sysctl net.ipv4.conf.all.rp_filter` says 0, the host may accept UDP packets that a sandbox sends to it, under either isolation, and a service on the host can get them. Answers do not normally come back, and no TCP connection opens. With 1 or 2, as Ubuntu sets it, the kernel drops the packets. This rule drops them whatever the setting; keep it across restarts:
 
   ```sh
@@ -194,6 +183,26 @@ bun install
 
 ```bash
 bun run lint && bun run typecheck
+```
+
+Run the server from this folder, built from the source. The script writes the keys to `.env`:
+
+```bash
+sh scripts/setup.sh
+```
+
+```bash
+docker compose up -d --build --wait
+```
+
+Remove it again. The first line takes away the sandboxes, which Compose does not know about.
+
+```bash
+docker compose exec driver node server/src/driver/main.ts remove-all
+```
+
+```bash
+docker compose down -v
 ```
 
 This starts its own containers on ports 3896 and 3897, runs the end-to-end tests and removes them:

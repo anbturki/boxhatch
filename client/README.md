@@ -1,6 +1,14 @@
-# boxhatch client
+# boxhatch
 
-The TypeScript client for [boxhatch](https://github.com/anbturki/boxhatch), a self-hosted server that runs code in isolated machines on your own Docker host. It has no dependencies.
+The setup command and the TypeScript client for [boxhatch](https://github.com/anbturki/boxhatch), a self-hosted server that runs code in isolated machines on your own Docker host. It has no dependencies.
+
+Install the server with Docker. It asks for what it needs, and ends with the address and where the key is:
+
+```sh
+npx boxhatch@next setup
+```
+
+`npx boxhatch@next start`, `npx boxhatch@next stop` and `npx boxhatch@next uninstall` take the folder it made. Then, in your program's folder:
 
 ```sh
 npm install boxhatch@next
