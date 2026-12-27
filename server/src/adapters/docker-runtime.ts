@@ -402,20 +402,23 @@ export class DockerRuntime implements SandboxRuntime {
         );
         if (!isGoing) throw error;
       });
-    const gate = await this.#gateId().catch(() => null);
-    if (gate !== null) {
-      await this.#engine
-        .call("POST", `/networks/${name}/disconnect`, {
-          json: { Container: gate, Force: true },
-        })
-        .catch(() => undefined);
-    }
     await this.#removeNetwork(name);
   }
 
-  /** A container that is still going away holds its network for a moment. */
+  async #leaveGate(network: string): Promise<void> {
+    const gate = await this.#gateId().catch(() => null);
+    if (gate === null) return;
+    await this.#engine
+      .call("POST", `/networks/${network}/disconnect`, {
+        json: { Container: gate, Force: true },
+      })
+      .catch(() => undefined);
+  }
+
+  /** The gate and a container that is still going away can hold the network for a moment. */
   async #removeNetwork(name: string): Promise<void> {
     for (let attempt = 1; ; attempt += 1) {
+      await this.#leaveGate(name);
       try {
         return await ignoreMissing(
           this.#engine.call("DELETE", `/networks/${name}`),

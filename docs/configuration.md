@@ -1,6 +1,6 @@
 # Configuration
 
-Everything is an environment variable, read once at start. A wrong value stops the part that reads it, with its name. With `compose.yaml`, put them in `.env`.
+Everything is an environment variable, read once at start. A wrong value stops the part that reads it, with its name. With `compose.yaml`, put them in `.env`, in the folder that `npx boxhatch@next setup` made, and run `npx boxhatch@next start` with that folder.
 
 ## Required
 
